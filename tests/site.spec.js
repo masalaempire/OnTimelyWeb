@@ -12,54 +12,85 @@ test("download, logo, navigation, and responsive layout", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "A little less last-minute." })).toBeVisible();
   for (const link of await page.locator("[data-download]").all()) await expect(link).toHaveAttribute("href", download);
-  await expect(page.locator("[data-release]").first()).toHaveText("Version 0.1.1");
-  await page.locator(".reminders-section").scrollIntoViewIfNeeded();
-  await page.locator(".notes-section").scrollIntoViewIfNeeded();
-  await page.locator(".download-section").scrollIntoViewIfNeeded();
-  await expect.poll(() => page.locator("img").evaluateAll((images) => images.every((img) => img.complete && img.naturalWidth > 0))).toBe(true);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.getByRole("link", { name: "FAQ", exact: true }).click();
+  await expect(page.locator("[data-release]").first()).toHaveText("v0.1.1");
+  await expect(page.locator("[data-download]")).toHaveCount(3);
+  await expect(page.locator(".app-icon")).toHaveAttribute("src", "/assets/ontimely.png");
+  await expect(page.locator(".hero [data-download]")).toBeInViewport();
+  await expect(page.locator(".download-meta")).toContainText("macOS 14+");
+  for (const id of ["reminders", "notes", "payments", "faq"]) {
+    await page.locator("#" + id).scrollIntoViewIfNeeded();
+  }
+  await expect.poll(() => page.locator("img:visible").evaluateAll((images) =>
+    images.every((img) => img.complete && img.naturalWidth > 0)
+  )).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  const menu = page.getByRole("button", { name: "Menu", includeHidden: true });
+  if (await menu.isVisible()) {
+    await menu.click();
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await menu.click();
+  }
+  await page.getByRole("banner").getByRole("link", { name: "FAQ", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Good questions." })).toBeInViewport();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
   expect(errors).toEqual([]);
 });
-test("screenshot carousel supports arrows, wraparound, and direct selection", async ({ page }) => {
+
+test("installation shortcut and footer links lead to the right sections", async ({ page }) => {
   await page.goto("/");
-  const carousel = page.getByRole("region", { name: "OnTimely screenshots" });
-  const status = carousel.getByRole("status");
-  await expect(status).toHaveText("Screenshot 1 of 8");
-  await expect(carousel.locator('[data-slide]:not([aria-hidden="true"]) img')).toHaveAttribute("src", "./assets/screenshots/inbox.png");
-  await carousel.getByRole("button", { name: "Previous screenshot" }).click();
-  await expect(status).toHaveText("Screenshot 8 of 8");
-  await expect(carousel.getByRole("img")).toHaveAttribute("src", "./assets/screenshots/notes.png");
-  await carousel.getByRole("button", { name: "Next screenshot" }).click();
-  await expect(status).toHaveText("Screenshot 1 of 8");
-  await carousel.getByRole("button", { name: "Next screenshot" }).click();
-  await expect(status).toHaveText("Screenshot 2 of 8");
-  await expect(carousel.getByRole("img")).toHaveAttribute("src", "./assets/screenshots/estimate.png");
-  await carousel.getByRole("button", { name: "Show screenshot 7: Import calendar" }).click();
-  await expect(status).toHaveText("Screenshot 7 of 8");
-  await expect(carousel.getByRole("img")).toHaveAttribute("src", "./assets/screenshots/webcal-import.png");
-  await carousel.getByRole("button", { name: "Show screenshot 3: Review your plan" }).click();
-  await expect(status).toHaveText("Screenshot 3 of 8");
-  await expect(carousel.getByRole("img")).toHaveAttribute("src", "./assets/screenshots/review-plan.png");
-  await expect(carousel.getByRole("img")).toBeInViewport();
-  await expect(carousel.locator('[aria-current="true"]')).toHaveCount(1);
-  await expect(page.getByRole("tab")).toHaveCount(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole("link", { name: "How to install" }).click();
+  await expect(page.locator("#install")).toHaveAttribute("open", "");
+  await expect(page.locator("#install p")).toBeInViewport();
+  const footer = page.getByRole("contentinfo");
+  await footer.scrollIntoViewIfNeeded();
+  await expect(footer.locator(".wordmark")).toBeInViewport();
+  await expect(footer.getByRole("link", { name: "Download for Mac" })).toHaveAttribute("href", download);
+  await footer.getByRole("link", { name: "Payments" }).click();
+  await expect(page.getByRole("heading", { name: "Track subscriptions" })).toBeInViewport();
 });
+
+test("app tour keeps the selected view until the visitor changes it", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/");
+  const tour = page.getByRole("region", { name: "OnTimely screenshots" });
+  const views = {
+    Inbox: "inbox.png", Planning: "review-plan.png", Active: "active.png",
+    Calendar: "calendar-month.png", Notes: "notes.png", Payments: "payments.webp"
+  };
+  const header = page.getByRole("banner");
+  const menu = header.getByRole("button", { name: "Menu" });
+  if (await menu.isVisible()) await menu.click();
+  await header.getByRole("link", { name: "App tour" }).click();
+  await expect(tour.getByRole("tablist")).toBeInViewport();
+  for (const [name, file] of Object.entries(views)) {
+    await tour.getByRole("tab", { name }).click();
+    await expect(tour.getByRole("tab", { selected: true })).toHaveText(name);
+    const panel = tour.getByRole("tabpanel", { name });
+    await expect(panel).toBeVisible();
+    await expect(tour.getByRole("tabpanel")).toHaveCount(1);
+    const img = panel.locator("img").first();
+    await expect(img).toHaveAttribute("src", "./assets/screenshots/" + file);
+    await expect.poll(() => img.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0);
+    await expect(panel.getByRole("link")).toHaveAttribute("href", "./assets/screenshots/" + file);
+  }
+  await page.clock.fastForward(15000);
+  await expect(tour.getByRole("tabpanel", { name: "Payments" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
+
 test("keyboard navigation and the complete how-to FAQ", async ({ page }) => {
   await page.goto("/");
-  const carousel = page.getByRole("region", { name: "OnTimely screenshots" });
-  const status = carousel.getByRole("status");
-  await carousel.focus();
-  await carousel.press("ArrowRight");
-  await expect(status).toHaveText("Screenshot 2 of 8");
-  await carousel.press("ArrowLeft");
-  await expect(status).toHaveText("Screenshot 1 of 8");
-  await carousel.press("End");
-  await expect(status).toHaveText("Screenshot 8 of 8");
-  await carousel.press("Home");
-  await expect(status).toHaveText("Screenshot 1 of 8");
+  await page.getByRole("tab", { name: "Inbox" }).focus();
+  for (const [key, name] of [
+    ["ArrowRight", "Planning"], ["ArrowLeft", "Inbox"], ["ArrowLeft", "Payments"],
+    ["ArrowRight", "Inbox"], ["End", "Payments"], ["Home", "Inbox"]
+  ]) {
+    await page.keyboard.press(key);
+    await expect(page.getByRole("tab", { name, selected: true })).toBeFocused();
+    await expect(page.getByRole("tabpanel", { name })).toBeVisible();
+  }
   const faq = page.locator(".faq-list details").filter({ has: page.locator("summary", { hasText: "How to use" }) });
   await faq.locator("summary").focus();
   await faq.locator("summary").press("Enter");
@@ -74,20 +105,48 @@ test("keyboard navigation and the complete how-to FAQ", async ({ page }) => {
   await expect(faq).toContainText("You can close its window and leave the app open.");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
-test("repeated reminders feature shows both native notification screenshots", async ({ page }) => {
-  await page.goto("/");
-  const section = page.locator(".reminders-section");
-  await section.scrollIntoViewIfNeeded();
-  await expect(section.getByRole("heading")).toHaveText("Reminders thatkeep coming back.");
-  await expect(section).toContainText("keeps pinging you with macOS notifications");
-  await expect(section).toContainText("Choose how often reminders repeat");
-  await expect(section.getByRole("img")).toHaveCount(2);
-  await expect.poll(() => section.locator("img").evaluateAll((images) => images.every((img) => img.complete && img.naturalWidth === 740))).toBe(true);
+
+test("planner subtracts both estimated time and safety buffer from the deadline", async ({ page }) => {
+  await page.goto("/#about");
+  const result = page.locator("output");
+  await expect(result).toHaveText("4:00 PM");
+  await page.getByLabel("Estimated work").selectOption("120");
+  await expect(result).toHaveText("3:30 PM");
+  await page.getByLabel("Safety buffer").selectOption("5");
+  await expect(result).toHaveText("3:55 PM");
+  await page.getByLabel("Estimated work").selectOption("15");
+  await page.getByLabel("Safety buffer").selectOption("0");
+  await expect(result).toHaveText("5:45 PM");
 });
-test("mobile carousel supports horizontal touch swipes", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "Touch navigation is checked on mobile.");
+
+test("feature details include both native notifications and the Payments dashboard", async ({ page }) => {
   await page.goto("/");
-  const viewport = page.locator("[data-carousel-viewport]");
+  const reminders = page.locator("#reminders");
+  await reminders.scrollIntoViewIfNeeded();
+  await expect(reminders).toContainText("Choose how often reminders repeat");
+  await expect(reminders.getByRole("img")).toHaveCount(2);
+  await expect.poll(() => reminders.locator("img").evaluateAll((images) =>
+    images.every((img) => img.complete && img.naturalWidth === 740)
+  )).toBe(true);
+
+  await page.getByRole("link", { name: /Subscription tracking in Payments/ }).click();
+  await expect(page.getByRole("heading", { name: "Track subscriptions" })).toBeInViewport();
+  for (const [id, file] of [
+    ["estimate", "estimate.png"], ["calendar", "calendar-day.png"], ["webcal", "webcal-import.png"],
+    ["notes", "notes.png"], ["payments", "payments.webp"]
+  ]) {
+    const img = page.locator("#" + id + " img");
+    await img.scrollIntoViewIfNeeded();
+    await expect(img).toHaveAttribute("src", "./assets/screenshots/" + file);
+    await expect.poll(() => img.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0);
+  }
+});
+
+test("mobile app tour supports horizontal touch swipes", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "Touch navigation is checked on mobile.");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const viewport = page.locator(".screens");
   await viewport.scrollIntoViewIfNeeded();
   const box = await viewport.boundingBox();
   const session = await page.context().newCDPSession(page);
@@ -100,11 +159,13 @@ test("mobile carousel supports horizontal touch swipes", async ({ page }, testIn
     await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   };
   await swipe(from, to);
-  await expect(page.locator("[data-carousel-status]")).toHaveText("Screenshot 2 of 8");
+  await expect(page.getByRole("tab", { name: "Planning", selected: true })).toBeVisible();
   await swipe(to, from);
-  await expect(page.locator("[data-carousel-status]")).toHaveText("Screenshot 1 of 8");
+  await expect(page.getByRole("tab", { name: "Inbox", selected: true })).toBeVisible();
+  expect(page.context().pages()).toHaveLength(1);
   await session.detach();
 });
+
 test("downloads still work when GitHub metadata is unavailable", async ({ page }) => {
   await page.route(releaseAPI, (route) => route.fulfill({ status: 403, body: "{}" }));
   await page.goto("/");
@@ -118,75 +179,4 @@ test("Cloudflare serves a styled custom 404 for nested paths", async ({ page }) 
   await expect(page.getByRole("heading", { name: "This page wandered off." })).toBeVisible();
   expect(await page.locator("img").evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
   await expect(page.getByRole("link", { name: "Back to the homepage" })).toHaveAttribute("href", "/");
-});
-
-test("Calendar, Webcal import, and Notes sections show the product screenshots", async ({ page }) => {
-  await page.goto("/");
-  const calendar = page.locator(".calendar-section");
-  await calendar.scrollIntoViewIfNeeded();
-  await expect(calendar.getByRole("heading")).toHaveText("Your plans,one day at a time.");
-  await expect(calendar.getByRole("img")).toHaveCount(2);
-  await expect(calendar.locator("img").nth(0)).toHaveAttribute("src", "./assets/screenshots/calendar-month.png");
-  await expect(calendar.locator("img").nth(1)).toHaveAttribute("src", "./assets/screenshots/calendar-day.png");
-  await expect.poll(() => calendar.locator("img").evaluateAll((images) => images.every((img) => img.complete && img.naturalWidth > 0))).toBe(true);
-  const webcal = page.locator(".webcal-section");
-  await webcal.scrollIntoViewIfNeeded();
-  await expect(webcal.getByRole("heading")).toHaveText("Bring your calendarinto OnTimely.");
-  await expect(webcal.getByRole("img")).toHaveAttribute("src", "./assets/screenshots/webcal-import.png");
-  await expect.poll(() => webcal.locator("img").evaluate((img) => img.complete && img.naturalWidth === 2600)).toBe(true);
-  const notes = page.locator(".notes-section");
-  await notes.scrollIntoViewIfNeeded();
-  await expect(notes.getByRole("heading")).toHaveText("A little spacefor your thoughts.");
-  await expect(notes.getByRole("img")).toHaveAttribute("src", "./assets/screenshots/notes.png");
-  await expect.poll(() => notes.locator("img").evaluate((img) => img.complete && img.naturalWidth === 2718)).toBe(true);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-});
-
-test("carousel advances every four seconds and wraps while focused or hovered", async ({ page }) => {
-  await page.clock.install({ time: new Date("2026-10-04T00:00:00Z") });
-  await page.clock.pauseAt(new Date("2026-10-04T00:01:00Z"));
-  await page.goto("/");
-  const carousel = page.getByRole("region", { name: "OnTimely screenshots" });
-  const status = carousel.getByRole("status");
-  await page.clock.runFor(3999);
-  await expect(status).toHaveText("Screenshot 1 of 8");
-  await page.clock.runFor(1);
-  await expect(status).toHaveText("Screenshot 2 of 8");
-  await carousel.getByRole("button", { name: "Show screenshot 8: Notes" }).click();
-  await page.clock.runFor(4000);
-  await expect(status).toHaveText("Screenshot 1 of 8");
-  await expect(status).toHaveAttribute("aria-live", "off");
-});
-
-test("each arrow press pauses automatic movement for ten seconds before resuming", async ({ page }) => {
-  await page.clock.install({ time: new Date("2026-10-04T00:00:00Z") });
-  await page.clock.pauseAt(new Date("2026-10-04T00:01:00Z"));
-  await page.goto("/");
-  const carousel = page.getByRole("region", { name: "OnTimely screenshots" });
-  const status = carousel.getByRole("status");
-  const next = carousel.getByRole("button", { name: "Next screenshot" });
-  await next.click();
-  await expect(status).toHaveText("Screenshot 2 of 8");
-  await page.clock.runFor(9999);
-  await expect(status).toHaveText("Screenshot 2 of 8");
-  await next.click();
-  await expect(status).toHaveText("Screenshot 3 of 8");
-  await page.clock.runFor(9999);
-  await expect(status).toHaveText("Screenshot 3 of 8");
-  await page.clock.runFor(1);
-  await expect(status).toHaveText("Screenshot 4 of 8");
-  await page.clock.runFor(4000);
-  await expect(status).toHaveText("Screenshot 5 of 8");
-  await carousel.getByRole("button", { name: "Previous screenshot" }).click();
-  await expect(status).toHaveText("Screenshot 4 of 8");
-  await page.clock.runFor(9999);
-  await expect(status).toHaveText("Screenshot 4 of 8");
-  await page.clock.runFor(1);
-  await expect(status).toHaveText("Screenshot 5 of 8");
-  await carousel.press("ArrowLeft");
-  await expect(status).toHaveText("Screenshot 4 of 8");
-  await page.clock.runFor(9999);
-  await expect(status).toHaveText("Screenshot 4 of 8");
-  await page.clock.runFor(1);
-  await expect(status).toHaveText("Screenshot 5 of 8");
 });

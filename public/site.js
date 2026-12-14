@@ -1,71 +1,103 @@
 (() => {
   "use strict";
-  const carousel = document.querySelector("[data-carousel]");
-  if (carousel) {
-    const slides = Array.from(carousel.querySelectorAll("[data-slide]"));
-    const dots = Array.from(carousel.querySelectorAll("[data-slide-to]"));
-    const track = carousel.querySelector("[data-carousel-track]");
-    const viewport = carousel.querySelector("[data-carousel-viewport]");
-    const status = carousel.querySelector("[data-carousel-status]");
-    const autoInterval = 4000;
-    const arrowPause = 10000;
-    let current = 0;
-    let touchStart = null;
-    let timer = null;
 
-    function scheduleNext(delay = autoInterval) {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => showSlide(current + 1), delay);
-    }
-
-    function showSlide(index, delay = autoInterval) {
-      current = (index + slides.length) % slides.length;
-      // Automatic changes stay quiet; arrow navigation announces the selected slide.
-      status.setAttribute("aria-live", delay === arrowPause ? "polite" : "off");
-      track.style.transform = `translateX(-${current * 100}%)`;
-      slides.forEach((slide, i) => {
-        slide.setAttribute("aria-hidden", String(i !== current));
-        slide.inert = i !== current;
-      });
-      dots.forEach((dot, i) => {
-        if (i === current) dot.setAttribute("aria-current", "true");
-        else dot.removeAttribute("aria-current");
-      });
-      status.textContent = `Screenshot ${current + 1} of ${slides.length}`;
-      scheduleNext(delay);
-    }
-
-    carousel.querySelector("[data-carousel-previous]").addEventListener("click", () => showSlide(current - 1, arrowPause));
-    carousel.querySelector("[data-carousel-next]").addEventListener("click", () => showSlide(current + 1, arrowPause));
-    dots.forEach((dot) => dot.addEventListener("click", () => showSlide(Number(dot.dataset.slideTo))));
-    carousel.addEventListener("keydown", (event) => {
-      const moves = { ArrowLeft: -1, ArrowRight: 1 };
-      if (event.key in moves) {
-        event.preventDefault();
-        showSlide(current + moves[event.key], arrowPause);
-      } else if (event.key === "Home" || event.key === "End") {
-        event.preventDefault();
-        showSlide(event.key === "Home" ? 0 : slides.length - 1);
-      }
-    });
-    viewport.addEventListener("pointerdown", (event) => {
-      if (event.pointerType !== "touch") return;
-      touchStart = { x: event.clientX, y: event.clientY };
-      viewport.setPointerCapture(event.pointerId);
-    });
-    viewport.addEventListener("pointerup", (event) => {
-      if (!touchStart) return;
-      const dx = event.clientX - touchStart.x;
-      const dy = event.clientY - touchStart.y;
-      touchStart = null;
-      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-        showSlide(current + (dx < 0 ? 1 : -1));
-      }
-    });
-    viewport.addEventListener("pointercancel", () => { touchStart = null; });
-    status.setAttribute("aria-live", "off");
-    scheduleNext();
+  const menu = document.querySelector(".menu");
+  const header = document.querySelector(".site-header");
+  const mobile = matchMedia("(max-width: 820px)");
+  menu.hidden = false;
+  function setMenu(open) {
+    menu.setAttribute("aria-expanded", String(open));
   }
+  menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") !== "true"));
+  document.addEventListener("click", (event) => {
+    if (!menu.contains(event.target)) setMenu(false);
+  });
+  header.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+      setMenu(false);
+      menu.focus();
+    }
+  });
+  header.addEventListener("focusout", (event) => {
+    if (!header.contains(event.relatedTarget)) setMenu(false);
+  });
+  mobile.addEventListener("change", () => setMenu(false));
+
+  // Expand the instructions before the browser follows the link to the FAQ.
+  const install = document.getElementById("install");
+  document.querySelector('a[href="#install"]').addEventListener("click", () => {
+    install.open = true;
+  });
+  if (location.hash === "#install") install.open = true;
+
+  const tablist = document.querySelector('[role="tablist"]');
+  const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+  const screens = document.querySelector(".screens");
+  let selected = 0;
+  tablist.hidden = false;
+  function selectTab(index) {
+    selected = (index + tabs.length) % tabs.length;
+    tabs.forEach((tab, i) => {
+      const active = i === selected;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      document.getElementById(tab.getAttribute("aria-controls")).hidden = !active;
+    });
+  }
+  tabs.forEach((tab, i) => tab.addEventListener("click", () => selectTab(i)));
+  tablist.addEventListener("keydown", (event) => {
+    const positions = { ArrowLeft: selected - 1, ArrowRight: selected + 1, Home: 0, End: tabs.length - 1 };
+    if (!Object.hasOwn(positions, event.key)) return;
+    event.preventDefault();
+    selectTab(positions[event.key]);
+    tabs[selected].focus({ preventScroll: true });
+  });
+
+  // Preserve ordinary taps on screenshot links and vertical page scrolling.
+  let start;
+  screens.addEventListener("touchstart", (event) => {
+    start = event.touches.length === 1 ? event.touches[0] : null;
+  }, { passive: true });
+  screens.addEventListener("touchend", (event) => {
+    if (!start) return;
+    const end = event.changedTouches[0];
+    const dx = end.clientX - start.clientX;
+    const dy = end.clientY - start.clientY;
+    start = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (event.cancelable) event.preventDefault();
+      selectTab(selected + (dx < 0 ? 1 : -1));
+    }
+  }, { passive: false });
+  screens.addEventListener("touchcancel", () => { start = null; });
+
+  // Match the app's latest safe start calculation for a 6 PM deadline.
+  const example = document.querySelector(".example");
+  const duration = document.getElementById("duration");
+  const buffer = document.getElementById("buffer");
+  function updatePlan() {
+    const minutes = 6 * 60 - Number(duration.value) - Number(buffer.value);
+    const hour = Math.floor(minutes / 60);
+    const minute = String(minutes % 60).padStart(2, "0");
+    example.querySelector("output").value = `${hour}:${minute} PM`;
+    example.querySelector(".hour").style.transform = `rotate(${minutes / 2}deg)`;
+    example.querySelector(".minute").style.transform = `rotate(${minutes * 6}deg)`;
+  }
+  example.addEventListener("input", updatePlan);
+  updatePlan();
+
+  if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    });
+    document.querySelectorAll(".feature, .example").forEach((item) => observer.observe(item));
+  }
+
   // The stable release download works even if this optional metadata request fails.
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 6000);
@@ -84,7 +116,7 @@
       throw new Error("Release metadata incomplete");
     }
     document.querySelectorAll("[data-release]").forEach((label) => {
-      label.textContent = "Version " + release.tag_name.replace(/^v/, "");
+      label.textContent = "v" + release.tag_name.replace(/^v/, "");
     });
   }).catch(() => {
     document.querySelectorAll("[data-release]").forEach((label) => { label.textContent = "Latest on GitHub"; });
