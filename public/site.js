@@ -23,6 +23,13 @@
   });
   mobile.addEventListener("change", () => setMenu(false));
 
+  // Expand the instructions before the browser follows the link to the FAQ.
+  const install = document.getElementById("install");
+  document.querySelector('a[href="#install"]').addEventListener("click", () => {
+    install.open = true;
+  });
+  if (location.hash === "#install") install.open = true;
+
   const tablist = document.querySelector('[role="tablist"]');
   const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
   const screens = document.querySelector(".screens");
@@ -109,7 +116,7 @@
       throw new Error("Release metadata incomplete");
     }
     document.querySelectorAll("[data-release]").forEach((label) => {
-      label.textContent = "Version " + release.tag_name.replace(/^v/, "");
+      label.textContent = "v" + release.tag_name.replace(/^v/, "");
     });
   }).catch(() => {
     document.querySelectorAll("[data-release]").forEach((label) => { label.textContent = "Latest on GitHub"; });

@@ -12,9 +12,12 @@ test("download, logo, navigation, and responsive layout", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "A little less last-minute." })).toBeVisible();
   for (const link of await page.locator("[data-download]").all()) await expect(link).toHaveAttribute("href", download);
-  await expect(page.locator("[data-release]").first()).toHaveText("Version 0.1.1");
-  await expect(page.locator("[data-download]")).toHaveCount(2);
-  for (const id of ["reminders", "notes", "payments", "download"]) {
+  await expect(page.locator("[data-release]").first()).toHaveText("v0.1.1");
+  await expect(page.locator("[data-download]")).toHaveCount(3);
+  await expect(page.locator(".app-icon")).toHaveAttribute("src", "/assets/ontimely.png");
+  await expect(page.locator(".hero [data-download]")).toBeInViewport();
+  await expect(page.locator(".download-meta")).toContainText("macOS 14+");
+  for (const id of ["reminders", "notes", "payments", "faq"]) {
     await page.locator("#" + id).scrollIntoViewIfNeeded();
   }
   await expect.poll(() => page.locator("img:visible").evaluateAll((images) =>
@@ -29,10 +32,23 @@ test("download, logo, navigation, and responsive layout", async ({ page }) => {
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await menu.click();
   }
-  await page.getByRole("link", { name: "FAQ", exact: true }).click();
+  await page.getByRole("banner").getByRole("link", { name: "FAQ", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Good questions." })).toBeInViewport();
   await expect(menu).toHaveAttribute("aria-expanded", "false");
   expect(errors).toEqual([]);
+});
+
+test("installation shortcut and footer links lead to the right sections", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "How to install" }).click();
+  await expect(page.locator("#install")).toHaveAttribute("open", "");
+  await expect(page.locator("#install p")).toBeInViewport();
+  const footer = page.getByRole("contentinfo");
+  await footer.scrollIntoViewIfNeeded();
+  await expect(footer.locator(".wordmark")).toBeInViewport();
+  await expect(footer.getByRole("link", { name: "Download for Mac" })).toHaveAttribute("href", download);
+  await footer.getByRole("link", { name: "Payments" }).click();
+  await expect(page.getByRole("heading", { name: "Track subscriptions" })).toBeInViewport();
 });
 
 test("app tour keeps the selected view until the visitor changes it", async ({ page }) => {
@@ -43,7 +59,10 @@ test("app tour keeps the selected view until the visitor changes it", async ({ p
     Inbox: "inbox.png", Planning: "review-plan.png", Active: "active.png",
     Calendar: "calendar-month.png", Notes: "notes.png", Payments: "payments.webp"
   };
-  await page.getByRole("link", { name: "Explore the app" }).click();
+  const header = page.getByRole("banner");
+  const menu = header.getByRole("button", { name: "Menu" });
+  if (await menu.isVisible()) await menu.click();
+  await header.getByRole("link", { name: "App tour" }).click();
   await expect(tour.getByRole("tablist")).toBeInViewport();
   for (const [name, file] of Object.entries(views)) {
     await tour.getByRole("tab", { name }).click();

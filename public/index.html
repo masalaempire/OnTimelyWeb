@@ -26,21 +26,22 @@
       <a href="#about">How it works</a>
       <a href="#features">Features</a>
       <a href="#faq">FAQ</a>
-      <a href="https://github.com/masalaempire/OnTimely">GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </nav>
-    <a class="button small" href="#download">Download <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a>
+    <a class="nav-download" data-download href="https://github.com/masalaempire/OnTimely/releases/latest/download/OnTimely.dmg"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.1 12.5c0-2 1.6-3 1.7-3.1-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.6.8-3.2.8-.7 0-1.7-.8-2.8-.8-1.5 0-2.9.9-3.7 2.2-1.6 2.7-.4 6.8 1.1 9 .7 1 1.5 2 2.6 2 1-.1 1.4-.6 2.7-.6 1.2 0 1.6.6 2.7.6 1.1 0 1.8-1 2.5-2 .8-1.2 1.2-2.4 1.2-2.5-.1 0-2.8-1.1-2.8-4ZM15 6.3c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.8 1.4-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.5 2.8-1.3Z"/></svg>Download</a>
   </header>
 
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
+      <div class="sky" aria-hidden="true"></div>
       <a class="news" href="#payments"><span>New</span> Subscription tracking in Payments <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
-      <h1 id="hero-title">A little less <span>last-minute.</span></h1>
-      <p class="intro">Turn a deadline into a start time. OnTimely reminds you when to get going and when to hit submit.</p>
-      <div class="actions">
-        <a class="button" data-download href="https://github.com/masalaempire/OnTimely/releases/latest/download/OnTimely.dmg"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.1 12.5c0-2 1.6-3 1.7-3.1-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.6.8-3.2.8-.7 0-1.7-.8-2.8-.8-1.5 0-2.9.9-3.7 2.2-1.6 2.7-.4 6.8 1.1 9 .7 1 1.5 2 2.6 2 1-.1 1.4-.6 2.7-.6 1.2 0 1.6.6 2.7.6 1.1 0 1.8-1 2.5-2 .8-1.2 1.2-2.4 1.2-2.5-.1 0-2.8-1.1-2.8-4ZM15 6.3c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.8 1.4-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.5 2.8-1.3Z"/></svg>Download for Mac</a>
-        <a class="button secondary" href="#preview">Explore the app <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a>
-      </div>
-      <p class="download-meta">macOS 14 or later <span aria-hidden="true">·</span> <a data-release href="https://github.com/masalaempire/OnTimely/releases">Latest on GitHub</a></p>
+      <img class="app-icon" src="https://raw.githubusercontent.com/masalaempire/OnTimely/c7035e83eba80db53e5b2a87076c6c8fdb2b25e0/Design/OnTimely-icon-master.png" alt="" width="132" height="132" fetchpriority="high">
+      <h1 id="hero-title">A little less <em>last-minute.</em></h1>
+      <a id="download" class="button" data-download href="https://github.com/masalaempire/OnTimely/releases/latest/download/OnTimely.dmg"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.1 12.5c0-2 1.6-3 1.7-3.1-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.6.8-3.2.8-.7 0-1.7-.8-2.8-.8-1.5 0-2.9.9-3.7 2.2-1.6 2.7-.4 6.8 1.1 9 .7 1 1.5 2 2.6 2 1-.1 1.4-.6 2.7-.6 1.2 0 1.6.6 2.7.6 1.1 0 1.8-1 2.5-2 .8-1.2 1.2-2.4 1.2-2.5-.1 0-2.8-1.1-2.8-4ZM15 6.3c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.8 1.4-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.5 2.8-1.3Z"/></svg>Download for Mac</a>
+      <p class="download-meta">
+        <a data-release href="https://github.com/masalaempire/OnTimely/releases">Latest on GitHub</a>
+        <span aria-hidden="true">•</span> macOS 14+
+        <span aria-hidden="true">•</span> <a href="#install">How to install</a>
+      </p>
 
       <div id="preview" role="region" aria-label="OnTimely screenshots">
         <div role="tablist" aria-label="App views" hidden>
@@ -199,7 +200,7 @@
       </div>
       <div class="faq-list">
         <details><summary>Which Macs can run OnTimely?<span aria-hidden="true">+</span></summary><p>OnTimely requires macOS 14 (Sonoma) or later. It runs on Mac only.</p></details>
-        <details><summary>How do I install it?<span aria-hidden="true">+</span></summary><p>Download the latest <strong>OnTimely.dmg</strong> from GitHub, open it, and move OnTimely to your Applications folder. Open the app and follow the short setup to choose your reminder and update preferences.</p></details>
+        <details id="install"><summary>How do I install it?<span aria-hidden="true">+</span></summary><p>Download the latest <strong>OnTimely.dmg</strong> from GitHub, open it, and move OnTimely to your Applications folder. Open the app and follow the short setup to choose your reminder and update preferences.</p></details>
         <details><summary>How to use OnTimely<span aria-hidden="true">+</span></summary>
           <div class="faq-answer">
             <p>On first launch, a quick setup lets you choose reminder defaults and automatic updates. Choose <strong>Use current settings</strong> to skip it.</p>
@@ -222,22 +223,45 @@
         <details><summary>How do I get updates?<span aria-hidden="true">+</span></summary><p>Choose your automatic update preference during setup or in Settings. To check manually, use <strong>OnTimely → Check for Updates…</strong>. You can also download the latest version from <a href="https://github.com/masalaempire/OnTimely/releases">GitHub Releases</a>.</p></details>
       </div>
     </section>
-
-    <section id="download" aria-labelledby="download-title">
-      <img src="https://raw.githubusercontent.com/masalaempire/OnTimely/c7035e83eba80db53e5b2a87076c6c8fdb2b25e0/Design/OnTimely-icon-master.png" alt="" width="106" height="106" loading="lazy">
-      <h2 id="download-title">Give yourself a little breathing room.</h2>
-      <p>Made for Mac. Your tasks stay on your device. No account required.</p>
-      <a class="button" data-download href="https://github.com/masalaempire/OnTimely/releases/latest/download/OnTimely.dmg"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.1 12.5c0-2 1.6-3 1.7-3.1-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.6.8-3.2.8-.7 0-1.7-.8-2.8-.8-1.5 0-2.9.9-3.7 2.2-1.6 2.7-.4 6.8 1.1 9 .7 1 1.5 2 2.6 2 1-.1 1.4-.6 2.7-.6 1.2 0 1.6.6 2.7.6 1.1 0 1.8-1 2.5-2 .8-1.2 1.2-2.4 1.2-2.5-.1 0-2.8-1.1-2.8-4ZM15 6.3c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.8 1.4-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.5 2.8-1.3Z"/></svg>Download for Mac</a>
-      <p class="download-meta">macOS 14 or later <span aria-hidden="true">·</span> <a data-release href="https://github.com/masalaempire/OnTimely/releases">Latest on GitHub</a></p>
-    </section>
   </main>
-  <footer class="container">
-    <a class="brand" href="#top" aria-label="OnTimely home"><img src="https://raw.githubusercontent.com/masalaempire/OnTimely/c7035e83eba80db53e5b2a87076c6c8fdb2b25e0/Design/OnTimely-icon-master.png" width="40" height="40" alt="">OnTimely</a>
-    <nav aria-label="Footer navigation">
-      <a href="https://github.com/masalaempire/OnTimely">GitHub</a>
-      <a href="https://github.com/masalaempire/OnTimely/releases">Release notes</a>
-      <a href="https://github.com/masalaempire/OnTimely/issues">Support</a>
-    </nav>
+
+  <footer>
+    <div class="container">
+      <div class="footer-links">
+        <div class="signature">
+          <a class="brand" href="#top" aria-label="OnTimely home"><img src="https://raw.githubusercontent.com/masalaempire/OnTimely/c7035e83eba80db53e5b2a87076c6c8fdb2b25e0/Design/OnTimely-icon-master.png" width="40" height="40" alt="">OnTimely</a>
+          <p>© 2026 OnTimely</p>
+        </div>
+        <nav aria-label="Product">
+          <strong>Product</strong>
+          <a href="#preview">App tour</a>
+          <a href="#about">How it works</a>
+          <a href="#features">Features</a>
+          <a data-download href="https://github.com/masalaempire/OnTimely/releases/latest/download/OnTimely.dmg">Download for Mac</a>
+        </nav>
+        <nav aria-label="Features">
+          <strong>Features</strong>
+          <a href="#reminders">Reminders</a>
+          <a href="#calendar">Calendar</a>
+          <a href="#notes">Notes</a>
+          <a href="#payments">Payments</a>
+        </nav>
+        <nav aria-label="Resources">
+          <strong>Resources</strong>
+          <a href="#faq">FAQ</a>
+          <a href="https://github.com/masalaempire/OnTimely/releases">Release notes</a>
+          <a href="https://github.com/masalaempire/OnTimely">GitHub</a>
+          <a href="https://github.com/masalaempire/OnTimely/issues">Support</a>
+        </nav>
+      </div>
+      <!-- Decorative ONTIMELY lettering, drawn with rounded ends to match the clock hands. -->
+      <svg class="wordmark" viewBox="0 0 1060 165" fill="none" aria-hidden="true">
+        <rect x="22" y="22" width="105" height="121" rx="52.5"/>
+        <path d="M175 143V22l103 121V22 M325 22h102m-51 0v121 M474 22v121"/>
+        <path d="M521 143V22l64 90 64-90v121 M780 22h-84v121h84 M696 82h74"/>
+        <path d="M827 22v121h82 M910 22l64 73 64-73 M974 95v48"/>
+      </svg>
+    </div>
   </footer>
 </body>
 </html>
